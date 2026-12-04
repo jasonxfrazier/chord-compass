@@ -1,0 +1,25 @@
+[project]
+name = "chord-compass"
+version = "0.1.0"
+description = "Music theory tool for guitar chords."
+readme = "README.md"
+authors = [
+    { name = "jasonxfrazier@gmail.com", email = "jasonxfrazier@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+chord-compass = "chord_compass:main"
+
+[build-system]
+requires = ["uv_build>=0.13.4,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.databricks.environment]
+environment_version = '6'
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
