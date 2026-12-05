@@ -30,3 +30,8 @@ addopts = "-p no:cacheprovider --assert=plain"
 
 [tool.ruff.lint]
 ignore = ["EXE002"]
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
