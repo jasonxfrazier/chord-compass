@@ -1,6 +1,5 @@
 from .notes import Note
 
-
 DIATONIC_INDICES = {
     "C": 0,
     "D": 1,
@@ -58,6 +57,7 @@ QUALITY_SYMBOLS = {
     "diminished": "d",
 }
 
+
 class Interval:
     def __init__(self, number: int, quality: str, direction: int = 1):
         self.number = number
@@ -93,7 +93,7 @@ class Interval:
             raise ValueError("Unsupported interval quality")
 
         return cls(number, quality, direction)
-    
+
     @staticmethod
     def _simple_number(number: int) -> int:
         return ((number - 1) % 7) + 1
@@ -119,7 +119,7 @@ class Interval:
     @property
     def diatonic_steps(self) -> int:
         return (self.number - 1) * self.direction
-    
+
     @property
     def simple_number(self) -> int:
         return self._simple_number(self.number)
@@ -136,12 +136,12 @@ class Interval:
     def semitones(self) -> int:
         offsets = self._quality_offsets(self.simple_number)
         return (self.baseline + offsets[self.quality]) * self.direction
-    
+
     @property
     def name(self) -> str:
         number_name = INTERVAL_NAMES.get(self.number, str(self.number))
         return f"{self.quality.capitalize()} {number_name}"
-    
+
     @property
     def symbol(self) -> str:
         return f"{QUALITY_SYMBOLS[self.quality]}{self.number}"

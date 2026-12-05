@@ -21,5 +21,12 @@ environment_version = '6'
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider --assert=plain"
+
+[tool.ruff.lint]
+ignore = ["EXE002"]
