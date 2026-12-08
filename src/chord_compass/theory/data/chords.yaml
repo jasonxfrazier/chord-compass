@@ -1,0 +1,229 @@
+# Triads
+
+major:
+  name: "Major"
+  suffix: ""
+  aliases: ["maj", "M"]
+  intervals: ["P1", "M3", "P5"]
+
+minor:
+  name: "Minor"
+  suffix: "m"
+  aliases: ["min", "-"]
+  intervals: ["P1", "m3", "P5"]
+
+diminished:
+  name: "Diminished"
+  suffix: "dim"
+  aliases: ["°"]
+  intervals: ["P1", "m3", "d5"]
+
+augmented:
+  name: "Augmented"
+  suffix: "aug"
+  aliases: ["+"]
+  intervals: ["P1", "M3", "A5"]
+
+# Suspended and power chords
+
+sus2:
+  name: "Suspended Second"
+  suffix: "sus2"
+  intervals: ["P1", "M2", "P5"]
+
+sus4:
+  name: "Suspended Fourth"
+  suffix: "sus4"
+  aliases: ["sus"]
+  intervals: ["P1", "P4", "P5"]
+
+power:
+  name: "Power Chord"
+  suffix: "5"
+  intervals: ["P1", "P5"]
+
+# Sixth chords
+
+major6:
+  name: "Major Sixth"
+  suffix: "6"
+  intervals: ["P1", "M3", "P5", "M6"]
+
+minor6:
+  name: "Minor Sixth"
+  suffix: "m6"
+  intervals: ["P1", "m3", "P5", "M6"]
+
+major69:
+  name: "Major Six Nine"
+  suffix: "6/9"
+  intervals: ["P1", "M3", "P5", "M6", "M9"]
+
+minor69:
+  name: "Minor Six Nine"
+  suffix: "m6/9"
+  intervals: ["P1", "m3", "P5", "M6", "M9"]
+
+# Seventh chords
+
+dominant7:
+  name: "Dominant Seventh"
+  suffix: "7"
+  intervals: ["P1", "M3", "P5", "m7"]
+
+major7:
+  name: "Major Seventh"
+  suffix: "maj7"
+  aliases: ["M7", "Δ7"]
+  intervals: ["P1", "M3", "P5", "M7"]
+
+minor7:
+  name: "Minor Seventh"
+  suffix: "m7"
+  aliases: ["min7", "-7"]
+  intervals: ["P1", "m3", "P5", "m7"]
+
+minor_major7:
+  name: "Minor Major Seventh"
+  suffix: "mMaj7"
+  intervals: ["P1", "m3", "P5", "M7"]
+
+diminished7:
+  name: "Diminished Seventh"
+  suffix: "dim7"
+  aliases: ["°7"]
+  intervals: ["P1", "m3", "d5", "d7"]
+
+half_diminished7:
+  name: "Half Diminished Seventh"
+  suffix: "m7b5"
+  aliases: ["ø7", "ø"]
+  intervals: ["P1", "m3", "d5", "m7"]
+
+augmented7:
+  name: "Augmented Seventh"
+  suffix: "aug7"
+  aliases: ["7#5"]
+  intervals: ["P1", "M3", "A5", "m7"]
+
+augmented_major7:
+  name: "Augmented Major Seventh"
+  suffix: "augMaj7"
+  aliases: ["maj7#5"]
+  intervals: ["P1", "M3", "A5", "M7"]
+
+dominant7sus4:
+  name: "Dominant Seventh Suspended Fourth"
+  suffix: "7sus4"
+  intervals: ["P1", "P4", "P5", "m7"]
+
+# Ninth chords
+
+dominant9:
+  name: "Dominant Ninth"
+  suffix: "9"
+  intervals: ["P1", "M3", "P5", "m7", "M9"]
+
+major9:
+  name: "Major Ninth"
+  suffix: "maj9"
+  aliases: ["M9"]
+  intervals: ["P1", "M3", "P5", "M7", "M9"]
+
+minor9:
+  name: "Minor Ninth"
+  suffix: "m9"
+  intervals: ["P1", "m3", "P5", "m7", "M9"]
+
+minor_major9:
+  name: "Minor Major Ninth"
+  suffix: "mMaj9"
+  intervals: ["P1", "m3", "P5", "M7", "M9"]
+
+# Eleventh chords
+
+dominant11:
+  name: "Dominant Eleventh"
+  suffix: "11"
+  intervals: ["P1", "M3", "P5", "m7", "M9", "P11"]
+
+major11:
+  name: "Major Eleventh"
+  suffix: "maj11"
+  intervals: ["P1", "M3", "P5", "M7", "M9", "P11"]
+
+minor11:
+  name: "Minor Eleventh"
+  suffix: "m11"
+  intervals: ["P1", "m3", "P5", "m7", "M9", "P11"]
+
+# Thirteenth chords
+
+dominant13:
+  name: "Dominant Thirteenth"
+  suffix: "13"
+  intervals: ["P1", "M3", "P5", "m7", "M9", "P11", "M13"]
+
+major13:
+  name: "Major Thirteenth"
+  suffix: "maj13"
+  intervals: ["P1", "M3", "P5", "M7", "M9", "P11", "M13"]
+
+minor13:
+  name: "Minor Thirteenth"
+  suffix: "m13"
+  intervals: ["P1", "m3", "P5", "m7", "M9", "P11", "M13"]
+
+# Added tone chords
+
+major_add9:
+  name: "Major Add Ninth"
+  suffix: "add9"
+  intervals: ["P1", "M3", "P5", "M9"]
+
+minor_add9:
+  name: "Minor Add Ninth"
+  suffix: "madd9"
+  intervals: ["P1", "m3", "P5", "M9"]
+
+major_add11:
+  name: "Major Add Eleventh"
+  suffix: "add11"
+  intervals: ["P1", "M3", "P5", "P11"]
+
+minor_add11:
+  name: "Minor Add Eleventh"
+  suffix: "madd11"
+  intervals: ["P1", "m3", "P5", "P11"]
+
+# Altered dominant chords
+
+dominant7b5:
+  name: "Dominant Seventh Flat Fifth"
+  suffix: "7b5"
+  intervals: ["P1", "M3", "d5", "m7"]
+
+dominant7b9:
+  name: "Dominant Seventh Flat Ninth"
+  suffix: "7b9"
+  intervals: ["P1", "M3", "P5", "m7", "m9"]
+
+dominant7sharp9:
+  name: "Dominant Seventh Sharp Ninth"
+  suffix: "7#9"
+  intervals: ["P1", "M3", "P5", "m7", "A9"]
+
+dominant7sharp11:
+  name: "Dominant Seventh Sharp Eleventh"
+  suffix: "7#11"
+  intervals: ["P1", "M3", "P5", "m7", "A11"]
+
+dominant7b13:
+  name: "Dominant Seventh Flat Thirteenth"
+  suffix: "7b13"
+  intervals: ["P1", "M3", "P5", "m7", "m13"]
+
+dominant7b9sharp5:
+  name: "Dominant Seventh Flat Ninth Sharp Fifth"
+  suffix: "7b9#5"
+  intervals: ["P1", "M3", "A5", "m7", "m9"]
