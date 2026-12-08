@@ -87,6 +87,7 @@ def test_from_notes(note1, note2, number, quality, direction):
     assert interval.direction == direction
     assert interval.semitones == note2.midi_number - note1.midi_number
 
+
 @pytest.mark.parametrize(
     "symbol, number, quality, direction, semitones",
     [
@@ -111,7 +112,8 @@ def test_from_symbol(symbol, number, quality, direction, semitones):
     assert interval.direction == direction
     assert interval.semitones == semitones
     assert interval.symbol == symbol
-    
+
+
 def test_unsupported_interval_quality():
     with pytest.raises(ValueError, match="Unsupported interval quality"):
         Interval.from_notes(Note("C", -1, 4), Note("G", 1, 4))

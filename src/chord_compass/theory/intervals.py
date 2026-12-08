@@ -57,9 +57,8 @@ QUALITY_SYMBOLS = {
     "diminished": "d",
 }
 
-SYMBOL_QUALITIES = {
-    symbol: quality for quality, symbol in QUALITY_SYMBOLS.items()
-}
+SYMBOL_QUALITIES = {symbol: quality for quality, symbol in QUALITY_SYMBOLS.items()}
+
 
 class Interval:
     def __init__(self, number: int, quality: str, direction: int = 1):
@@ -96,11 +95,11 @@ class Interval:
             raise ValueError("Unsupported interval quality")
 
         return cls(number, quality, direction)
-    
+
     @classmethod
     def from_symbol(cls, symbol: str, direction: int = 1) -> "Interval":
         return cls(int(symbol[1:]), SYMBOL_QUALITIES[symbol[0]], direction)
-    
+
     @staticmethod
     def _simple_number(number: int) -> int:
         return ((number - 1) % 7) + 1
