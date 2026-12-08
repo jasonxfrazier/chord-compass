@@ -7,7 +7,9 @@ authors = [
     { name = "jasonxfrazier@gmail.com", email = "jasonxfrazier@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pyyaml>=6.0.4",
+]
 
 [project.scripts]
 chord-compass = "chord_compass:main"

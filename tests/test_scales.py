@@ -1,7 +1,8 @@
 import pytest
 
 from chord_compass.theory.intervals import Interval
-from chord_compass.theory.scales import ScaleFormula
+from chord_compass.theory.notes import Note
+from chord_compass.theory.scales import Scale, ScaleFormula, ScaleRegistry
 
 
 @pytest.mark.parametrize(
@@ -50,6 +51,183 @@ def test_scale_formula(name, symbols, semitones, steps):
     assert formula.semitones == semitones
     assert formula.steps == steps
     assert sum(formula.steps) == 12
+
+
+@pytest.fixture
+def registry():
+    return ScaleRegistry()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "major",
+        "Major",
+        "MAJOR",
+        "Ionian",
+        "ionian",
+        "  major  ",
+    ],
+)
+def test_registry_lookup(registry, name):
+    assert registry.get(name) is registry.get("major")
+
+
+@pytest.mark.parametrize(
+    "root, formula_key, expected_name, expected_notes",
+    [
+        (
+            Note("C", 0, 4),
+            "major",
+            "C Major",
+            ("C4", "D4", "E4", "F4", "G4", "A4", "B4"),
+        ),
+        (
+            Note("G", 0, 4),
+            "major",
+            "G Major",
+            ("G4", "A4", "B4", "C5", "D5", "E5", "F#5"),
+        ),
+        (
+            Note("F", 0, 4),
+            "major",
+            "F Major",
+            ("F4", "G4", "A4", "Bb4", "C5", "D5", "E5"),
+        ),
+        (
+            Note("A", 0, 4),
+            "natural_minor",
+            "A Natural Minor",
+            ("A4", "B4", "C5", "D5", "E5", "F5", "G5"),
+        ),
+        (
+            Note("A", 0, 4),
+            "harmonic_minor",
+            "A Harmonic Minor",
+            ("A4", "B4", "C5", "D5", "E5", "F5", "G#5"),
+        ),
+        (
+            Note("C", 0, 4),
+            "major_pentatonic",
+            "C Major Pentatonic",
+            ("C4", "D4", "E4", "G4", "A4"),
+        ),
+        (
+            Note("A", 0, 4),
+            "minor_blues",
+            "A Minor Blues",
+            ("A4", "C5", "D5", "Eb5", "E5", "G5"),
+        ),
+        (
+            Note("B", -1, 4),
+            "major",
+            "Bb Major",
+            ("Bb4", "C5", "D5", "Eb5", "F5", "G5", "A5"),
+        ),
+    ],
+)
+def test_scale(registry, root, formula_key, expected_name, expected_notes):
+    formula = registry.get(formula_key)
+    scale = Scale(root, formula)
+
+    assert scale.name == expected_name
+    assert scale.degree_count == len(expected_notes)
+    assert tuple(note.full_name for note in scale.notes) == expected_notes
+
+    assert scale.pitch_classes == tuple(
+        (root.pitch_class + semitones) % 12 for semitones in formula.semitones
+    )
+
+
+def test_scale_octave_independence(registry):
+    formula = registry.get("major")
+
+    lower = Scale(Note("C", 0, 3), formula)
+    upper = Scale(Note("C", 0, 4), formula)
+
+    assert lower.pitch_classes == upper.pitch_classes
+    assert lower.name == upper.name
+
+    assert all(
+        high.midi_number - low.midi_number == 12
+        for low, high in zip(lower.notes, upper.notes, strict=True)
+    )
+
+
+def test_scale_unsupported_accidental(registry):
+    scale = Scale(
+        Note("G", 1, 4),
+        registry.get("major"),
+    )
+
+    with pytest.raises(ValueError, match="Unsupported accidental"):
+        _ = scale.notes
+
+
+def test_scale_all_formulas(registry):
+    root = Note("C", 0, 4)
+
+    for formula in registry.formulas:
+        scale = Scale(root, formula)
+
+        assert len(scale.notes) == formula.degree_count
+        assert scale.pitch_classes == formula.semitones
+
+
+def test_registry_aliases(registry):
+    assert registry.get("Aeolian") is registry.get("natural_minor")
+    assert registry.get("Minor") is registry.get("natural_minor")
+    assert registry.get("Jazz Minor") is registry.get("melodic_minor")
+
+
+def test_registry_keys(registry):
+    assert "major" in registry.keys
+    assert "natural_minor" in registry.keys
+    assert "minor_pentatonic" in registry.keys
+
+
+def test_registry_formulas(registry):
+    assert len(registry.formulas) == len(registry.keys)
+    assert all(isinstance(formula, ScaleFormula) for formula in registry.formulas)
+
+
+def test_registry_major_formula(registry):
+    formula = registry.get("major")
+
+    assert formula.name == "Major"
+    assert formula.degree_count == 7
+    assert formula.semitones == (0, 2, 4, 5, 7, 9, 11)
+
+
+def test_registry_unknown_scale(registry):
+    with pytest.raises(KeyError):
+        registry.get("nonexistent_scale")
+
+
+def test_registry_custom_config(tmp_path):
+    path = tmp_path / "scales.yaml"
+
+    path.write_text(
+        """
+custom:
+  name: Custom Scale
+  aliases: [Custom]
+  intervals: [P1, M3, P5]
+""",
+        encoding="utf-8",
+    )
+
+    registry = ScaleRegistry(path)
+
+    assert registry.keys == ("custom",)
+    assert registry.get("Custom").semitones == (0, 4, 7)
+
+
+def test_registry_all_formulas(registry):
+    for formula in registry.formulas:
+        assert formula.semitones[0] == 0
+        assert all(step > 0 for step in formula.steps)
+        assert sum(formula.steps) == 12
 
 
 def test_scale_formula_aliases():

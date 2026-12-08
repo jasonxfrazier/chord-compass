@@ -1,0 +1,74 @@
+major:
+  name: Major
+  aliases: [Ionian]
+  intervals: [P1, M2, M3, P4, P5, M6, M7]
+
+dorian:
+  name: Dorian
+  intervals: [P1, M2, m3, P4, P5, M6, m7]
+
+phrygian:
+  name: Phrygian
+  intervals: [P1, m2, m3, P4, P5, m6, m7]
+
+lydian:
+  name: Lydian
+  intervals: [P1, M2, M3, A4, P5, M6, M7]
+
+mixolydian:
+  name: Mixolydian
+  intervals: [P1, M2, M3, P4, P5, M6, m7]
+
+natural_minor:
+  name: Natural Minor
+  aliases: [Aeolian, Minor]
+  intervals: [P1, M2, m3, P4, P5, m6, m7]
+
+locrian:
+  name: Locrian
+  intervals: [P1, m2, m3, P4, d5, m6, m7]
+
+harmonic_minor:
+  name: Harmonic Minor
+  intervals: [P1, M2, m3, P4, P5, m6, M7]
+
+melodic_minor:
+  name: Melodic Minor
+  aliases: [Jazz Minor]
+  intervals: [P1, M2, m3, P4, P5, M6, M7]
+
+harmonic_major:
+  name: Harmonic Major
+  intervals: [P1, M2, M3, P4, P5, m6, M7]
+
+major_pentatonic:
+  name: Major Pentatonic
+  intervals: [P1, M2, M3, P5, M6]
+
+minor_pentatonic:
+  name: Minor Pentatonic
+  intervals: [P1, m3, P4, P5, m7]
+
+major_blues:
+  name: Major Blues
+  intervals: [P1, M2, m3, M3, P5, M6]
+
+minor_blues:
+  name: Minor Blues
+  intervals: [P1, m3, P4, d5, P5, m7]
+
+whole_tone:
+  name: Whole Tone
+  intervals: [P1, M2, M3, A4, A5, m7]
+
+diminished_whole_half:
+  name: Whole-Half Diminished
+  intervals: [P1, M2, m3, P4, d5, m6, M6, M7]
+
+diminished_half_whole:
+  name: Half-Whole Diminished
+  intervals: [P1, m2, m3, M3, A4, P5, M6, m7]
+
+chromatic:
+  name: Chromatic
+  intervals: [P1, m2, M2, m3, M3, P4, A4, P5, m6, M6, m7, M7]
