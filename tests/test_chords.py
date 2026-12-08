@@ -1,7 +1,8 @@
 import pytest
 
-from chord_compass.theory.chords import ChordFormula, ChordRegistry
+from chord_compass.theory.chords import Chord, ChordFormula, ChordRegistry
 from chord_compass.theory.intervals import Interval
+from chord_compass.theory.notes import Note
 
 
 @pytest.mark.parametrize(
@@ -213,3 +214,130 @@ def test_chord_formula_default_aliases():
     )
 
     assert formula.aliases == ()
+
+
+@pytest.mark.parametrize(
+    "root, formula_key, expected_name, expected_symbol, expected_notes",
+    [
+        (
+            Note("C", 0, 4),
+            "major",
+            "C Major",
+            "C",
+            ("C4", "E4", "G4"),
+        ),
+        (
+            Note("A", 0, 4),
+            "minor",
+            "A Minor",
+            "Am",
+            ("A4", "C5", "E5"),
+        ),
+        (
+            Note("B", -1, 4),
+            "major7",
+            "Bb Major Seventh",
+            "Bbmaj7",
+            ("Bb4", "D5", "F5", "A5"),
+        ),
+        (
+            Note("D", 0, 4),
+            "major9",
+            "D Major Ninth",
+            "Dmaj9",
+            ("D4", "F#4", "A4", "C#5", "E5"),
+        ),
+        (
+            Note("G", 0, 4),
+            "dominant7",
+            "G Dominant Seventh",
+            "G7",
+            ("G4", "B4", "D5", "F5"),
+        ),
+        (
+            Note("C", 0, 4),
+            "diminished7",
+            "C Diminished Seventh",
+            "Cdim7",
+            ("C4", "Eb4", "Gb4", "Bbb4"),
+        ),
+        (
+            Note("F", 1, 4),
+            "minor7",
+            "F# Minor Seventh",
+            "F#m7",
+            ("F#4", "A4", "C#5", "E5"),
+        ),
+        (
+            Note("C", 0, 4),
+            "dominant13",
+            "C Dominant Thirteenth",
+            "C13",
+            ("C4", "E4", "G4", "Bb4", "D5", "F5", "A5"),
+        ),
+    ],
+)
+def test_chord(
+    registry,
+    root,
+    formula_key,
+    expected_name,
+    expected_symbol,
+    expected_notes,
+):
+    chord = Chord(root, registry.get(formula_key))
+
+    assert chord.name == expected_name
+    assert chord.symbol == expected_symbol
+    assert chord.note_count == len(expected_notes)
+
+    if formula_key == "diminished7":
+        with pytest.raises(ValueError, match="Unsupported accidental"):
+            _ = chord.notes
+    else:
+        assert tuple(note.full_name for note in chord.notes) == expected_notes
+
+        assert chord.pitch_classes == tuple(note.pitch_class for note in chord.notes)
+
+
+def test_chord_octave_independence(registry):
+    formula = registry.get("major7")
+
+    lower = Chord(Note("C", 0, 3), formula)
+    upper = Chord(Note("C", 0, 4), formula)
+
+    assert lower.name == upper.name
+    assert lower.symbol == upper.symbol
+    assert lower.pitch_classes == upper.pitch_classes
+
+    assert all(
+        high.midi_number - low.midi_number == 12
+        for low, high in zip(lower.notes, upper.notes, strict=True)
+    )
+
+
+def test_chord_unsupported_accidental(registry):
+    chord = Chord(
+        Note("G", 1, 4),
+        registry.get("major7"),
+    )
+
+    with pytest.raises(ValueError, match="Unsupported accidental"):
+        _ = chord.notes
+
+    assert chord.pitch_classes == (8, 0, 3, 7)
+
+
+def test_chord_all_formulas(registry):
+    root = Note("D", 0, 4)
+
+    for formula in registry.formulas:
+        chord = Chord(root, formula)
+
+        assert chord.note_count == formula.note_count
+        assert len(chord.pitch_classes) == formula.note_count
+        assert chord.pitch_classes[0] == root.pitch_class
+
+        assert chord.pitch_classes == tuple(
+            (root.pitch_class + semitone) % 12 for semitone in formula.semitones
+        )

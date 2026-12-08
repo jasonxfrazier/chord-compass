@@ -3,6 +3,8 @@ from pathlib import Path
 import yaml
 
 from .intervals import Interval
+from .notes import Note
+from .transpose import transpose
 
 
 class ChordFormula:
@@ -83,3 +85,34 @@ class ChordRegistry:
     @property
     def formulas(self) -> tuple[ChordFormula, ...]:
         return tuple(self._formulas.values())
+
+
+class Chord:
+    def __init__(self, root: Note, formula: ChordFormula):
+        self.root = root
+        self.formula = formula
+
+    @property
+    def name(self) -> str:
+        return f"{self.root.name} {self.formula.name}"
+
+    @property
+    def symbol(self) -> str:
+        return f"{self.root.name}{self.formula.suffix}"
+
+    @property
+    def notes(self) -> tuple[Note, ...]:
+        return tuple(
+            transpose(self.root, interval) for interval in self.formula.intervals
+        )
+
+    @property
+    def pitch_classes(self) -> tuple[int, ...]:
+        return tuple(
+            (self.root.pitch_class + semitone) % 12
+            for semitone in self.formula.semitones
+        )
+
+    @property
+    def note_count(self) -> int:
+        return self.formula.note_count
