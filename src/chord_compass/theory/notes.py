@@ -1,3 +1,4 @@
+import re
 from typing import ClassVar
 
 NATURAL_PITCH_CLASSES = {
@@ -24,6 +25,22 @@ class Note:
         self.letter = letter.upper() if letter.upper() in NATURAL_PITCH_CLASSES else "C"
         self.accidental = 0 if accidental not in range(-1, 2) else accidental
         self.octave = 4 if octave not in range(-1, 10) else octave
+
+    @classmethod
+    def from_string(cls, value: str) -> "Note":
+        match = re.fullmatch(
+            r"([A-Ga-g])([#b]?)(-1|[0-9])",
+            value.strip(),
+        )
+        if match is None:
+            raise ValueError(f"Invalid note: {value}")
+        letter, accidental, octave = match.groups()
+        accidental_value = {
+            "": 0,
+            "#": 1,
+            "b": -1,
+        }[accidental]
+        return cls(letter, accidental_value, int(octave))
 
     @property
     def pitch_class(self) -> int:
