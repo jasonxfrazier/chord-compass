@@ -1,0 +1,141 @@
+# Six-string standard tunings
+
+standard:
+  name: "Standard"
+  aliases: ["E Standard"]
+  notes: ["E2", "A2", "D3", "G3", "B3", "E4"]
+
+eb_standard:
+  name: "Eb Standard"
+  aliases: ["Half Step Down"]
+  notes: ["Eb2", "Ab2", "Db3", "Gb3", "Bb3", "Eb4"]
+
+d_standard:
+  name: "D Standard"
+  aliases: ["Whole Step Down"]
+  notes: ["D2", "G2", "C3", "F3", "A3", "D4"]
+
+csharp_standard:
+  name: "C# Standard"
+  notes: ["C#2", "F#2", "B2", "E3", "G#3", "C#4"]
+
+c_standard:
+  name: "C Standard"
+  notes: ["C2", "F2", "Bb2", "Eb3", "G3", "C4"]
+
+b_standard:
+  name: "B Standard"
+  notes: ["B1", "E2", "A2", "D3", "F#3", "B3"]
+
+# Drop tunings
+
+drop_d:
+  name: "Drop D"
+  notes: ["D2", "A2", "D3", "G3", "B3", "E4"]
+
+drop_csharp:
+  name: "Drop C#"
+  aliases: ["Drop Db"]
+  notes: ["C#2", "G#2", "C#3", "F#3", "A#3", "D#4"]
+
+drop_c:
+  name: "Drop C"
+  notes: ["C2", "G2", "C3", "F3", "A3", "D4"]
+
+drop_b:
+  name: "Drop B"
+  notes: ["B1", "F#2", "B2", "E3", "G#3", "C#4"]
+
+drop_a:
+  name: "Drop A"
+  notes: ["A1", "E2", "A2", "D3", "F#3", "B3"]
+
+double_drop_d:
+  name: "Double Drop D"
+  notes: ["D2", "A2", "D3", "G3", "B3", "D4"]
+
+# Open major tunings
+
+open_a:
+  name: "Open A"
+  notes: ["E2", "A2", "E3", "A3", "C#4", "E4"]
+
+open_c:
+  name: "Open C"
+  notes: ["C2", "G2", "C3", "G3", "C4", "E4"]
+
+open_d:
+  name: "Open D"
+  notes: ["D2", "A2", "D3", "F#3", "A3", "D4"]
+
+open_e:
+  name: "Open E"
+  notes: ["E2", "B2", "E3", "G#3", "B3", "E4"]
+
+open_g:
+  name: "Open G"
+  notes: ["D2", "G2", "D3", "G3", "B3", "D4"]
+
+# Open minor tunings
+
+open_d_minor:
+  name: "Open D Minor"
+  aliases: ["Crossnote D"]
+  notes: ["D2", "A2", "D3", "F3", "A3", "D4"]
+
+open_e_minor:
+  name: "Open E Minor"
+  notes: ["E2", "B2", "E3", "G3", "B3", "E4"]
+
+open_g_minor:
+  name: "Open G Minor"
+  notes: ["D2", "G2", "D3", "G3", "Bb3", "D4"]
+
+# Alternate tunings
+
+dadgad:
+  name: "DADGAD"
+  aliases: ["Celtic Tuning"]
+  notes: ["D2", "A2", "D3", "G3", "A3", "D4"]
+
+dadfsharpad:
+  name: "DADF#AD"
+  notes: ["D2", "A2", "D3", "F#3", "A3", "D4"]
+
+all_fourths:
+  name: "All Fourths"
+  notes: ["E2", "A2", "D3", "G3", "C4", "F4"]
+
+new_standard:
+  name: "New Standard Tuning"
+  aliases: ["NST"]
+  notes: ["C2", "G2", "D3", "A3", "E4", "G4"]
+
+# Seven-string tunings
+
+seven_string_standard:
+  name: "Seven String Standard"
+  aliases: ["7 String Standard"]
+  notes: ["B1", "E2", "A2", "D3", "G3", "B3", "E4"]
+
+seven_string_drop_a:
+  name: "Seven String Drop A"
+  notes: ["A1", "E2", "A2", "D3", "G3", "B3", "E4"]
+
+# Eight-string tunings
+
+eight_string_standard:
+  name: "Eight String Standard"
+  aliases: ["8 String Standard"]
+  notes: ["F#1", "B1", "E2", "A2", "D3", "G3", "B3", "E4"]
+
+eight_string_drop_e:
+  name: "Eight String Drop E"
+  notes: ["E1", "B1", "E2", "A2", "D3", "G3", "B3", "E4"]
+
+# Nine-string tunings
+
+nine_string_standard:
+  name: "Nine String Standard"
+  aliases: ["9 String Standard"]
+  notes: ["C#1", "F#1", "B1", "E2", "A2", "D3", "G3", "B3", "E4"]
