@@ -1,0 +1,61 @@
+# Six-string guitars
+
+six_string_19:
+  name: "Six String Guitar (19 Frets)"
+  string_count: 6
+  fret_count: 19
+  default_tuning: "standard"
+
+six_string_20:
+  name: "Six String Guitar (20 Frets)"
+  string_count: 6
+  fret_count: 20
+  default_tuning: "standard"
+
+six_string_21:
+  name: "Six String Guitar (21 Frets)"
+  string_count: 6
+  fret_count: 21
+  default_tuning: "standard"
+
+six_string_22:
+  name: "Six String Guitar (22 Frets)"
+  string_count: 6
+  fret_count: 22
+  default_tuning: "standard"
+
+six_string_24:
+  name: "Six String Guitar (24 Frets)"
+  string_count: 6
+  fret_count: 24
+  default_tuning: "standard"
+
+# Seven-string guitars
+
+seven_string_22:
+  name: "Seven String Guitar (22 Frets)"
+  string_count: 7
+  fret_count: 22
+  default_tuning: "seven_string_standard"
+
+seven_string_24:
+  name: "Seven String Guitar (24 Frets)"
+  string_count: 7
+  fret_count: 24
+  default_tuning: "seven_string_standard"
+
+# Eight-string guitars
+
+eight_string_24:
+  name: "Eight String Guitar (24 Frets)"
+  string_count: 8
+  fret_count: 24
+  default_tuning: "eight_string_standard"
+
+# Nine-string guitars
+
+nine_string_24:
+  name: "Nine String Guitar (24 Frets)"
+  string_count: 9
+  fret_count: 24
+  default_tuning: "nine_string_standard"
