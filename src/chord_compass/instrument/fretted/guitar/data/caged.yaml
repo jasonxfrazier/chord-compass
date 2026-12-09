@@ -1,0 +1,50 @@
+c_major:
+  name: "C Major Shape"
+  aliases: ["C Shape"]
+  positions:
+    - {string_number: 5, fret_offset: 3}
+    - {string_number: 4, fret_offset: 2}
+    - {string_number: 3, fret_offset: 0}
+    - {string_number: 2, fret_offset: 1}
+    - {string_number: 1, fret_offset: 0}
+
+a_major:
+  name: "A Major Shape"
+  aliases: ["A Shape"]
+  positions:
+    - {string_number: 5, fret_offset: 0}
+    - {string_number: 4, fret_offset: 2}
+    - {string_number: 3, fret_offset: 2}
+    - {string_number: 2, fret_offset: 2}
+    - {string_number: 1, fret_offset: 0}
+
+g_major:
+  name: "G Major Shape"
+  aliases: ["G Shape"]
+  positions:
+    - {string_number: 6, fret_offset: 3}
+    - {string_number: 5, fret_offset: 2}
+    - {string_number: 4, fret_offset: 0}
+    - {string_number: 3, fret_offset: 0}
+    - {string_number: 2, fret_offset: 0}
+    - {string_number: 1, fret_offset: 3}
+
+e_major:
+  name: "E Major Shape"
+  aliases: ["E Shape"]
+  positions:
+    - {string_number: 6, fret_offset: 0}
+    - {string_number: 5, fret_offset: 2}
+    - {string_number: 4, fret_offset: 2}
+    - {string_number: 3, fret_offset: 1}
+    - {string_number: 2, fret_offset: 0}
+    - {string_number: 1, fret_offset: 0}
+
+d_major:
+  name: "D Major Shape"
+  aliases: ["D Shape"]
+  positions:
+    - {string_number: 4, fret_offset: 0}
+    - {string_number: 3, fret_offset: 2}
+    - {string_number: 2, fret_offset: 3}
+    - {string_number: 1, fret_offset: 2}
