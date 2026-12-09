@@ -1,3 +1,4 @@
+from ...theory.chords import Chord
 from .fretboard import FretPosition
 
 
@@ -47,3 +48,51 @@ class Voicing:
             key=lambda position: position.midi_number,
             default=None,
         )
+
+
+class ChordVoicing:
+    def __init__(self, chord: Chord, voicing: Voicing):
+        self.chord = chord
+        self.voicing = voicing
+
+    @property
+    def expected_pitch_classes(self) -> frozenset[int]:
+        return frozenset(self.chord.pitch_classes)
+
+    @property
+    def present_pitch_classes(self) -> frozenset[int]:
+        return self.voicing.unique_pitch_classes
+
+    @property
+    def missing_pitch_classes(self) -> frozenset[int]:
+        return self.expected_pitch_classes - self.present_pitch_classes
+
+    @property
+    def extra_pitch_classes(self) -> frozenset[int]:
+        return self.present_pitch_classes - self.expected_pitch_classes
+
+    @property
+    def has_root(self) -> bool:
+        return self.chord.root.pitch_class in self.present_pitch_classes
+
+    @property
+    def is_complete(self) -> bool:
+        return not self.missing_pitch_classes
+
+    @property
+    def is_exact(self) -> bool:
+        return self.is_complete and not self.extra_pitch_classes
+
+    @property
+    def inversion(self) -> int | None:
+        bass = self.voicing.bass
+
+        if bass is None:
+            return None
+
+        pitch_classes = self.chord.pitch_classes
+
+        if bass.pitch_class not in pitch_classes:
+            return None
+
+        return pitch_classes.index(bass.pitch_class)
