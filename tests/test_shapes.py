@@ -1,0 +1,398 @@
+import pytest
+
+from chord_compass.instrument.fretted.fretboard import Fretboard, FretPosition
+from chord_compass.instrument.fretted.guitar import get_instrument_registry
+from chord_compass.instrument.fretted.voicings import Voicing
+from chord_compass.shapes.shapes import (
+    Shape,
+    ShapePosition,
+    ShapeRegistry,
+)
+
+
+@pytest.fixture
+def fretboard():
+    instrument = get_instrument_registry().get("six_string_22")
+    return Fretboard(instrument)
+
+
+@pytest.fixture
+def e_shape():
+    return Shape(
+        name="E Major Shape",
+        positions=(
+            ShapePosition(6, 0),
+            ShapePosition(5, 2),
+            ShapePosition(4, 2),
+            ShapePosition(3, 1),
+            ShapePosition(2, 0),
+            ShapePosition(1, 0),
+        ),
+    )
+
+
+def test_shape_position():
+    position = ShapePosition(6, 2)
+
+    assert position.string_number == 6
+    assert position.fret_offset == 2
+
+
+def test_shape_position_equality():
+    assert ShapePosition(6, 2) == ShapePosition(6, 2)
+    assert ShapePosition(6, 2) != ShapePosition(5, 2)
+
+
+def test_shape_name(e_shape):
+    assert e_shape.name == "E Major Shape"
+
+
+def test_shape_position_count(e_shape):
+    assert e_shape.position_count == 6
+
+
+def test_shape_string_numbers(e_shape):
+    assert e_shape.string_numbers == (6, 5, 4, 3, 2, 1)
+
+
+def test_shape_string_count(e_shape):
+    assert e_shape.string_count == 6
+
+
+def test_shape_fret_span(e_shape):
+    assert e_shape.fret_span == 2
+
+
+def test_shape_position_order():
+    shape = Shape(
+        "Unordered",
+        (
+            ShapePosition(1, 2),
+            ShapePosition(6, 3),
+            ShapePosition(6, 1),
+            ShapePosition(3, 0),
+        ),
+    )
+
+    assert shape.positions == (
+        ShapePosition(6, 1),
+        ShapePosition(6, 3),
+        ShapePosition(3, 0),
+        ShapePosition(1, 2),
+    )
+
+
+def test_shape_duplicate_positions():
+    shape = Shape(
+        "Duplicates",
+        (
+            ShapePosition(6, 0),
+            ShapePosition(6, 0),
+            ShapePosition(6, 2),
+        ),
+    )
+
+    assert shape.position_count == 2
+    assert shape.string_count == 1
+
+
+def test_shape_multiple_positions_per_string():
+    shape = Shape(
+        "Pattern",
+        (
+            ShapePosition(6, 0),
+            ShapePosition(6, 2),
+            ShapePosition(6, 4),
+            ShapePosition(5, 0),
+            ShapePosition(5, 2),
+        ),
+    )
+
+    assert shape.position_count == 5
+    assert shape.string_count == 2
+    assert shape.string_numbers == (6, 5)
+    assert shape.fret_span == 4
+
+
+def test_shape_negative_offsets():
+    shape = Shape(
+        "Negative Offsets",
+        (
+            ShapePosition(6, -2),
+            ShapePosition(5, 0),
+            ShapePosition(4, 2),
+        ),
+    )
+
+    assert shape.fret_span == 4
+
+
+def test_shape_empty(fretboard):
+    shape = Shape("Empty", ())
+
+    assert shape.positions == ()
+    assert shape.position_count == 0
+    assert shape.string_numbers == ()
+    assert shape.string_count == 0
+    assert shape.fret_span == 0
+    assert shape.place(fretboard, 0) == ()
+    assert shape.to_voicing(fretboard, 0).note_count == 0
+
+
+def test_shape_single_position():
+    shape = Shape("Single", (ShapePosition(6, 3),))
+
+    assert shape.position_count == 1
+    assert shape.string_count == 1
+    assert shape.fret_span == 0
+
+
+def test_shape_place_open(e_shape, fretboard):
+    assert e_shape.place(fretboard, 0) == (
+        FretPosition(6, 0, 40),
+        FretPosition(5, 2, 47),
+        FretPosition(4, 2, 52),
+        FretPosition(3, 1, 56),
+        FretPosition(2, 0, 59),
+        FretPosition(1, 0, 64),
+    )
+
+
+@pytest.mark.parametrize("anchor_fret", [0, 1, 3, 5, 12, 20])
+def test_shape_place_movable(e_shape, fretboard, anchor_fret):
+    original = e_shape.place(fretboard, 0)
+    moved = e_shape.place(fretboard, anchor_fret)
+
+    for source, target in zip(original, moved, strict=True):
+        assert target.string_number == source.string_number
+        assert target.fret == source.fret + anchor_fret
+        assert target.midi_number == source.midi_number + anchor_fret
+
+
+def test_shape_place_negative_offsets(fretboard):
+    shape = Shape(
+        "Negative Offsets",
+        (
+            ShapePosition(6, -2),
+            ShapePosition(5, 0),
+            ShapePosition(4, 2),
+        ),
+    )
+
+    assert shape.place(fretboard, 3) == (
+        FretPosition(6, 1, 41),
+        FretPosition(5, 3, 48),
+        FretPosition(4, 5, 55),
+    )
+
+
+@pytest.mark.parametrize("anchor_fret", [-1, 21, 22, 23])
+def test_shape_place_invalid_fret(e_shape, fretboard, anchor_fret):
+    with pytest.raises(ValueError, match="Invalid fret"):
+        e_shape.place(fretboard, anchor_fret)
+
+
+def test_shape_place_invalid_string(fretboard):
+    shape = Shape("Invalid", (ShapePosition(7, 0),))
+
+    with pytest.raises(ValueError, match="Invalid string number"):
+        shape.place(fretboard, 0)
+
+
+def test_shape_to_voicing(e_shape, fretboard):
+    voicing = e_shape.to_voicing(fretboard, 0)
+
+    assert isinstance(voicing, Voicing)
+    assert voicing.positions == e_shape.place(fretboard, 0)
+    assert voicing.note_count == 6
+
+
+@pytest.mark.parametrize(
+    "anchor_fret, expected_pitch_classes",
+    [
+        (0, {4, 8, 11}),
+        (1, {0, 5, 9}),
+        (3, {2, 7, 11}),
+        (5, {1, 4, 9}),
+        (12, {4, 8, 11}),
+    ],
+)
+def test_shape_transposed_voicing(
+    e_shape, fretboard, anchor_fret, expected_pitch_classes
+):
+    voicing = e_shape.to_voicing(fretboard, anchor_fret)
+
+    assert voicing.unique_pitch_classes == frozenset(expected_pitch_classes)
+
+
+def test_shape_to_voicing_multiple_positions(fretboard):
+    shape = Shape(
+        "Scale Pattern",
+        (
+            ShapePosition(6, 0),
+            ShapePosition(6, 2),
+            ShapePosition(5, 0),
+        ),
+    )
+
+    assert len(shape.place(fretboard, 0)) == 3
+
+    with pytest.raises(
+        ValueError,
+        match="Multiple positions on the same string",
+    ):
+        shape.to_voicing(fretboard, 0)
+
+
+def test_shape_alternate_tuning(e_shape):
+    instrument = get_instrument_registry().get(
+        "six_string_22",
+        tuning="drop_d",
+    )
+
+    fretboard = Fretboard(instrument)
+    positions = e_shape.place(fretboard, 0)
+
+    assert positions[0] == FretPosition(6, 0, 38)
+    assert positions[1] == FretPosition(5, 2, 47)
+
+
+@pytest.fixture
+def shape_registry(tmp_path):
+    path = tmp_path / "shapes.yaml"
+
+    path.write_text(
+        """
+e_major:
+  name: "E Major Shape"
+  aliases: ["E Shape"]
+  positions:
+    - {string_number: 6, fret_offset: 0}
+    - {string_number: 5, fret_offset: 2}
+    - {string_number: 4, fret_offset: 2}
+    - {string_number: 3, fret_offset: 1}
+    - {string_number: 2, fret_offset: 0}
+    - {string_number: 1, fret_offset: 0}
+
+scale_pattern:
+  name: "Scale Pattern"
+  positions:
+    - {string_number: 6, fret_offset: -2}
+    - {string_number: 6, fret_offset: 0}
+    - {string_number: 6, fret_offset: 2}
+    - {string_number: 5, fret_offset: 0}
+""",
+        encoding="utf-8",
+    )
+
+    return ShapeRegistry(path)
+
+
+def test_shape_registry_keys(shape_registry):
+    assert shape_registry.keys == ("e_major", "scale_pattern")
+
+
+def test_shape_registry_shapes(shape_registry):
+    assert len(shape_registry.shapes) == 2
+    assert all(isinstance(shape, Shape) for shape in shape_registry.shapes)
+
+
+def test_shape_registry_get(shape_registry):
+    shape = shape_registry.get("e_major")
+
+    assert isinstance(shape, Shape)
+    assert shape.name == "E Major Shape"
+    assert shape.position_count == 6
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "e_major",
+        "E_MAJOR",
+        "e major",
+        "E Major Shape",
+        "e_major_shape",
+        "E Shape",
+        "e_shape",
+        "  E Shape  ",
+    ],
+)
+def test_shape_registry_lookup(shape_registry, name):
+    assert shape_registry.get(name) is shape_registry.get("e_major")
+
+
+def test_shape_registry_positions(shape_registry):
+    shape = shape_registry.get("e_major")
+
+    assert shape.positions == (
+        ShapePosition(6, 0),
+        ShapePosition(5, 2),
+        ShapePosition(4, 2),
+        ShapePosition(3, 1),
+        ShapePosition(2, 0),
+        ShapePosition(1, 0),
+    )
+
+
+def test_shape_registry_without_aliases(shape_registry):
+    shape = shape_registry.get("Scale Pattern")
+
+    assert shape.name == "Scale Pattern"
+    assert shape is shape_registry.get("scale_pattern")
+
+
+def test_shape_registry_multiple_positions(shape_registry):
+    shape = shape_registry.get("scale_pattern")
+
+    assert shape.position_count == 4
+    assert shape.string_count == 2
+
+
+def test_shape_registry_negative_offsets(shape_registry):
+    shape = shape_registry.get("scale_pattern")
+
+    assert ShapePosition(6, -2) in shape.positions
+    assert shape.fret_span == 4
+
+
+def test_shape_registry_unknown_shape(shape_registry):
+    with pytest.raises(KeyError):
+        shape_registry.get("nonexistent")
+
+
+def test_shape_registry_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        ShapeRegistry(tmp_path / "nonexistent.yaml")
+
+
+def test_shape_registry_empty_catalog(tmp_path):
+    path = tmp_path / "empty.yaml"
+    path.write_text("{}", encoding="utf-8")
+
+    registry = ShapeRegistry(path)
+
+    assert registry.keys == ()
+    assert registry.shapes == ()
+
+
+def test_shape_registry_place(shape_registry, fretboard):
+    shape = shape_registry.get("e_major")
+
+    assert shape.place(fretboard, 1) == (
+        FretPosition(6, 1, 41),
+        FretPosition(5, 3, 48),
+        FretPosition(4, 3, 53),
+        FretPosition(3, 2, 57),
+        FretPosition(2, 1, 60),
+        FretPosition(1, 1, 65),
+    )
+
+
+def test_shape_registry_to_voicing(shape_registry, fretboard):
+    shape = shape_registry.get("e_major")
+    voicing = shape.to_voicing(fretboard, 1)
+
+    assert isinstance(voicing, Voicing)
+    assert voicing.note_count == 6
+    assert voicing.unique_pitch_classes == frozenset({0, 5, 9})
