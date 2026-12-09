@@ -1,6 +1,7 @@
 c_major:
   name: "C Major Shape"
   aliases: ["C Shape"]
+  root_position: {string_number: 5, fret_offset: 3}
   positions:
     - {string_number: 5, fret_offset: 3}
     - {string_number: 4, fret_offset: 2}
@@ -11,6 +12,7 @@ c_major:
 a_major:
   name: "A Major Shape"
   aliases: ["A Shape"]
+  root_position: {string_number: 5, fret_offset: 0}
   positions:
     - {string_number: 5, fret_offset: 0}
     - {string_number: 4, fret_offset: 2}
@@ -21,6 +23,7 @@ a_major:
 g_major:
   name: "G Major Shape"
   aliases: ["G Shape"]
+  root_position: {string_number: 6, fret_offset: 3}
   positions:
     - {string_number: 6, fret_offset: 3}
     - {string_number: 5, fret_offset: 2}
@@ -32,6 +35,7 @@ g_major:
 e_major:
   name: "E Major Shape"
   aliases: ["E Shape"]
+  root_position: {string_number: 6, fret_offset: 0}
   positions:
     - {string_number: 6, fret_offset: 0}
     - {string_number: 5, fret_offset: 2}
@@ -43,6 +47,7 @@ e_major:
 d_major:
   name: "D Major Shape"
   aliases: ["D Shape"]
+  root_position: {string_number: 4, fret_offset: 0}
   positions:
     - {string_number: 4, fret_offset: 0}
     - {string_number: 3, fret_offset: 2}

@@ -18,6 +18,7 @@ class Shape:
         self,
         name: str,
         positions: tuple[ShapePosition, ...],
+        root_position: ShapePosition | None = None,
     ):
         self.name = name
         self.positions = tuple(
@@ -29,6 +30,11 @@ class Shape:
                 ),
             )
         )
+
+        if root_position is not None and root_position not in self.positions:
+            raise ValueError("Root position must exist within the shape")
+
+        self.root_position = root_position
 
     @property
     def position_count(self) -> int:
@@ -88,6 +94,8 @@ class ShapeRegistry:
             data = yaml.safe_load(file)
 
         for key, entry in data.items():
+            root = entry.get("root_position")
+
             shape = Shape(
                 name=entry["name"],
                 positions=tuple(
@@ -96,6 +104,14 @@ class ShapeRegistry:
                         fret_offset=position["fret_offset"],
                     )
                     for position in entry["positions"]
+                ),
+                root_position=(
+                    ShapePosition(
+                        string_number=root["string_number"],
+                        fret_offset=root["fret_offset"],
+                    )
+                    if root is not None
+                    else None
                 ),
             )
 

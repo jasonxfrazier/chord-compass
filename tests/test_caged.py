@@ -6,7 +6,7 @@ from chord_compass.instrument.fretted.guitar import (
     get_instrument_registry,
 )
 from chord_compass.instrument.fretted.voicings import ChordVoicing
-from chord_compass.shapes.shapes import Shape, ShapeRegistry
+from chord_compass.shapes.shapes import Shape, ShapePosition, ShapeRegistry
 from chord_compass.theory.chords import Chord, ChordRegistry
 from chord_compass.theory.notes import Note
 
@@ -25,6 +25,9 @@ def fretboard():
 @pytest.fixture
 def major_formula():
     return ChordRegistry().get("major")
+
+
+# CAGED registry tests
 
 
 def test_caged_registry(registry):
@@ -52,6 +55,9 @@ def test_caged_aliases(registry, letter):
 
     assert registry.get(f"{letter} Shape") is shape
     assert registry.get(f"{letter} Major Shape") is shape
+
+
+# CAGED geometry tests
 
 
 @pytest.mark.parametrize(
@@ -92,6 +98,9 @@ def test_caged_dimensions(registry, key, expected_count, expected_span):
     assert shape.position_count == expected_count
     assert shape.string_count == expected_count
     assert shape.fret_span == expected_span
+
+
+# CAGED harmonic tests
 
 
 @pytest.mark.parametrize(
@@ -179,6 +188,9 @@ def test_caged_octave_repetition(registry, fretboard, key):
     assert octave.midi_numbers == tuple(midi + 12 for midi in original.midi_numbers)
 
 
+# CAGED boundary tests
+
+
 @pytest.mark.parametrize(
     "key",
     ["c_major", "a_major", "g_major", "e_major", "d_major"],
@@ -194,3 +206,58 @@ def test_caged_fretboard_boundary(registry, fretboard, key):
 
     with pytest.raises(ValueError, match="Invalid fret"):
         shape.place(fretboard, last_anchor + 1)
+
+
+# CAGED root metadata tests
+
+
+@pytest.mark.parametrize(
+    "key, string_number, fret_offset",
+    [
+        ("c_major", 5, 3),
+        ("a_major", 5, 0),
+        ("g_major", 6, 3),
+        ("e_major", 6, 0),
+        ("d_major", 4, 0),
+    ],
+)
+def test_caged_root_position(registry, key, string_number, fret_offset):
+    shape = registry.get(key)
+
+    assert shape.root_position == ShapePosition(
+        string_number,
+        fret_offset,
+    )
+    assert shape.root_position in shape.positions
+
+
+@pytest.mark.parametrize(
+    "key, expected_pitch_class",
+    [
+        ("c_major", 0),
+        ("a_major", 9),
+        ("g_major", 7),
+        ("e_major", 4),
+        ("d_major", 2),
+    ],
+)
+@pytest.mark.parametrize("anchor_fret", range(12))
+def test_caged_root_transposition(
+    registry, fretboard, key, expected_pitch_class, anchor_fret
+):
+    shape = registry.get(key)
+    root = shape.root_position
+
+    assert root is not None
+
+    position = fretboard.position_at(
+        root.string_number,
+        anchor_fret + root.fret_offset,
+    )
+
+    voicing = shape.to_voicing(fretboard, anchor_fret)
+
+    assert position.pitch_class == (expected_pitch_class + anchor_fret) % 12
+
+    assert position in voicing.positions
+    assert position == voicing.bass

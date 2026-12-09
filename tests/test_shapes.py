@@ -3,11 +3,7 @@ import pytest
 from chord_compass.instrument.fretted.fretboard import Fretboard, FretPosition
 from chord_compass.instrument.fretted.guitar import get_instrument_registry
 from chord_compass.instrument.fretted.voicings import Voicing
-from chord_compass.shapes.shapes import (
-    Shape,
-    ShapePosition,
-    ShapeRegistry,
-)
+from chord_compass.shapes.shapes import Shape, ShapePosition, ShapeRegistry
 
 
 @pytest.fixture
@@ -31,6 +27,40 @@ def e_shape():
     )
 
 
+@pytest.fixture
+def shape_registry(tmp_path):
+    path = tmp_path / "shapes.yaml"
+
+    path.write_text(
+        """
+e_major:
+  name: "E Major Shape"
+  aliases: ["E Shape"]
+  positions:
+    - {string_number: 6, fret_offset: 0}
+    - {string_number: 5, fret_offset: 2}
+    - {string_number: 4, fret_offset: 2}
+    - {string_number: 3, fret_offset: 1}
+    - {string_number: 2, fret_offset: 0}
+    - {string_number: 1, fret_offset: 0}
+
+scale_pattern:
+  name: "Scale Pattern"
+  positions:
+    - {string_number: 6, fret_offset: -2}
+    - {string_number: 6, fret_offset: 0}
+    - {string_number: 6, fret_offset: 2}
+    - {string_number: 5, fret_offset: 0}
+""",
+        encoding="utf-8",
+    )
+
+    return ShapeRegistry(path)
+
+
+# ShapePosition tests
+
+
 def test_shape_position():
     position = ShapePosition(6, 2)
 
@@ -41,6 +71,9 @@ def test_shape_position():
 def test_shape_position_equality():
     assert ShapePosition(6, 2) == ShapePosition(6, 2)
     assert ShapePosition(6, 2) != ShapePosition(5, 2)
+
+
+# Shape tests
 
 
 def test_shape_name(e_shape):
@@ -147,6 +180,9 @@ def test_shape_single_position():
     assert shape.fret_span == 0
 
 
+# Shape placement tests
+
+
 def test_shape_place_open(e_shape, fretboard):
     assert e_shape.place(fretboard, 0) == (
         FretPosition(6, 0, 40),
@@ -197,6 +233,9 @@ def test_shape_place_invalid_string(fretboard):
 
     with pytest.raises(ValueError, match="Invalid string number"):
         shape.place(fretboard, 0)
+
+
+# Shape voicing tests
 
 
 def test_shape_to_voicing(e_shape, fretboard):
@@ -257,35 +296,69 @@ def test_shape_alternate_tuning(e_shape):
     assert positions[1] == FretPosition(5, 2, 47)
 
 
-@pytest.fixture
-def shape_registry(tmp_path):
-    path = tmp_path / "shapes.yaml"
+# Shape root metadata tests
 
-    path.write_text(
-        """
-e_major:
-  name: "E Major Shape"
-  aliases: ["E Shape"]
-  positions:
-    - {string_number: 6, fret_offset: 0}
-    - {string_number: 5, fret_offset: 2}
-    - {string_number: 4, fret_offset: 2}
-    - {string_number: 3, fret_offset: 1}
-    - {string_number: 2, fret_offset: 0}
-    - {string_number: 1, fret_offset: 0}
 
-scale_pattern:
-  name: "Scale Pattern"
-  positions:
-    - {string_number: 6, fret_offset: -2}
-    - {string_number: 6, fret_offset: 0}
-    - {string_number: 6, fret_offset: 2}
-    - {string_number: 5, fret_offset: 0}
-""",
-        encoding="utf-8",
+def test_shape_without_root(e_shape):
+    assert e_shape.root_position is None
+
+
+def test_shape_with_root():
+    root = ShapePosition(6, 0)
+
+    shape = Shape(
+        name="Rooted Shape",
+        positions=(
+            root,
+            ShapePosition(5, 2),
+        ),
+        root_position=root,
     )
 
-    return ShapeRegistry(path)
+    assert shape.root_position == root
+    assert shape.root_position in shape.positions
+
+
+def test_shape_invalid_root():
+    with pytest.raises(
+        ValueError,
+        match="Root position must exist within the shape",
+    ):
+        Shape(
+            name="Invalid Root",
+            positions=(ShapePosition(6, 0),),
+            root_position=ShapePosition(5, 2),
+        )
+
+
+def test_shape_empty_with_root():
+    with pytest.raises(
+        ValueError,
+        match="Root position must exist within the shape",
+    ):
+        Shape(
+            name="Empty Shape",
+            positions=(),
+            root_position=ShapePosition(6, 0),
+        )
+
+
+def test_shape_negative_root_offset():
+    root = ShapePosition(6, -2)
+
+    shape = Shape(
+        name="Negative Root Offset",
+        positions=(
+            root,
+            ShapePosition(5, 0),
+        ),
+        root_position=root,
+    )
+
+    assert shape.root_position == root
+
+
+# ShapeRegistry tests
 
 
 def test_shape_registry_keys(shape_registry):
@@ -396,3 +469,54 @@ def test_shape_registry_to_voicing(shape_registry, fretboard):
     assert isinstance(voicing, Voicing)
     assert voicing.note_count == 6
     assert voicing.unique_pitch_classes == frozenset({0, 5, 9})
+
+
+# ShapeRegistry root metadata tests
+
+
+def test_shape_registry_without_root(shape_registry):
+    assert shape_registry.get("e_major").root_position is None
+    assert shape_registry.get("scale_pattern").root_position is None
+
+
+def test_shape_registry_with_root(tmp_path):
+    path = tmp_path / "rooted.yaml"
+
+    path.write_text(
+        """
+rooted_shape:
+  name: "Rooted Shape"
+  root_position: {string_number: 6, fret_offset: 0}
+  positions:
+    - {string_number: 6, fret_offset: 0}
+    - {string_number: 5, fret_offset: 2}
+""",
+        encoding="utf-8",
+    )
+
+    registry = ShapeRegistry(path)
+    shape = registry.get("rooted_shape")
+
+    assert shape.root_position == ShapePosition(6, 0)
+    assert shape.root_position in shape.positions
+
+
+def test_shape_registry_invalid_root(tmp_path):
+    path = tmp_path / "invalid.yaml"
+
+    path.write_text(
+        """
+invalid_shape:
+  name: "Invalid Shape"
+  root_position: {string_number: 5, fret_offset: 2}
+  positions:
+    - {string_number: 6, fret_offset: 0}
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Root position must exist within the shape",
+    ):
+        ShapeRegistry(path)
