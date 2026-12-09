@@ -5,6 +5,9 @@ from chord_compass.instrument.fretted.fretboard import (
     FretPosition,
 )
 from chord_compass.instrument.fretted.guitar import get_instrument_registry
+from chord_compass.theory.chords import Chord, ChordRegistry
+from chord_compass.theory.notes import Note
+from chord_compass.theory.scales import Scale, ScaleRegistry
 
 
 @pytest.fixture
@@ -153,3 +156,164 @@ def test_fretboard_equivalent_pitches(fretboard):
     assert first.midi_number == second.midi_number
     assert first.pitch_class == second.pitch_class
     assert first != second
+
+
+def test_find_midi_number(fretboard):
+    positions = fretboard.find_midi_number(45)
+
+    assert positions == (
+        FretPosition(6, 5, 45),
+        FretPosition(5, 0, 45),
+    )
+
+
+def test_find_midi_number_no_matches(fretboard):
+    assert fretboard.find_midi_number(0) == ()
+
+
+@pytest.mark.parametrize("pitch_class", range(12))
+def test_find_pitch_class(fretboard, pitch_class):
+    positions = fretboard.find_pitch_class(pitch_class)
+
+    assert positions
+    assert all(position.pitch_class == pitch_class for position in positions)
+
+    assert positions == tuple(
+        position
+        for position in fretboard.positions
+        if position.midi_number % 12 == pitch_class
+    )
+
+
+def test_find_pitch_classes(fretboard):
+    positions = fretboard.find_pitch_classes((0, 4, 7))
+
+    assert positions
+    assert {position.pitch_class for position in positions} == {0, 4, 7}
+
+    assert positions == tuple(
+        position
+        for position in fretboard.positions
+        if position.pitch_class in (0, 4, 7)
+    )
+
+
+def test_find_pitch_classes_duplicates(fretboard):
+    assert fretboard.find_pitch_classes(
+        (0, 4, 7, 0, 4)
+    ) == fretboard.find_pitch_classes((0, 4, 7))
+
+
+def test_find_pitch_classes_empty(fretboard):
+    assert fretboard.find_pitch_classes(()) == ()
+
+
+def test_find_pitch_classes_generator(fretboard):
+    targets = (pitch_class for pitch_class in (0, 4, 7))
+
+    assert fretboard.find_pitch_classes(targets) == fretboard.find_pitch_classes(
+        (0, 4, 7)
+    )
+
+
+def test_find_note(fretboard):
+    positions = fretboard.find_note(Note("E", 0, 4))
+
+    assert positions == fretboard.find_pitch_class(4)
+    assert len({position.midi_number for position in positions}) > 1
+
+
+def test_find_note_match_octave(fretboard):
+    positions = fretboard.find_note(
+        Note("E", 0, 4),
+        match_octave=True,
+    )
+
+    assert positions == (
+        FretPosition(5, 19, 64),
+        FretPosition(4, 14, 64),
+        FretPosition(3, 9, 64),
+        FretPosition(2, 5, 64),
+        FretPosition(1, 0, 64),
+    )
+
+
+@pytest.mark.parametrize("match_octave", [True, False])
+def test_find_note_enharmonic(fretboard, match_octave):
+    sharp = fretboard.find_note(
+        Note("F", 1, 3),
+        match_octave=match_octave,
+    )
+
+    flat = fretboard.find_note(
+        Note("G", -1, 3),
+        match_octave=match_octave,
+    )
+
+    assert sharp
+    assert sharp == flat
+
+
+@pytest.mark.parametrize(
+    "root, formula_key, expected_pitch_classes",
+    [
+        ("C4", "major", {0, 2, 4, 5, 7, 9, 11}),
+        ("A4", "natural_minor", {0, 2, 4, 5, 7, 9, 11}),
+        ("A4", "minor_pentatonic", {0, 2, 4, 7, 9}),
+        ("G4", "major", {0, 2, 4, 6, 7, 9, 11}),
+        ("A4", "minor_blues", {0, 2, 3, 4, 7, 9}),
+    ],
+)
+def test_find_scale(fretboard, root, formula_key, expected_pitch_classes):
+    scale = Scale(
+        Note.from_string(root),
+        ScaleRegistry().get(formula_key),
+    )
+
+    positions = fretboard.find_scale(scale)
+
+    assert {position.pitch_class for position in positions} == expected_pitch_classes
+
+    assert positions == fretboard.find_pitch_classes(expected_pitch_classes)
+
+
+@pytest.mark.parametrize(
+    "root, formula_key, expected_pitch_classes",
+    [
+        ("C4", "major", {0, 4, 7}),
+        ("A4", "minor", {0, 4, 9}),
+        ("G4", "dominant7", {2, 5, 7, 11}),
+        ("D4", "major9", {1, 2, 4, 6, 9}),
+        ("C4", "diminished7", {0, 3, 6, 9}),
+        ("G#4", "major7", {0, 3, 7, 8}),
+    ],
+)
+def test_find_chord(fretboard, root, formula_key, expected_pitch_classes):
+    chord = Chord(
+        Note.from_string(root),
+        ChordRegistry().get(formula_key),
+    )
+
+    positions = fretboard.find_chord(chord)
+
+    assert {position.pitch_class for position in positions} == expected_pitch_classes
+
+    assert positions == fretboard.find_pitch_classes(expected_pitch_classes)
+
+
+def test_find_chord_alternate_tuning(registry):
+    fretboard = Fretboard(registry.get("six_string_22", tuning="drop_d"))
+
+    chord = Chord(
+        Note("D", 0, 4),
+        ChordRegistry().get("major"),
+    )
+
+    positions = fretboard.find_chord(chord)
+
+    assert FretPosition(6, 0, 38) in positions
+    assert {position.pitch_class for position in positions} == {2, 6, 9}
+
+
+def test_find_all_pitch_classes(fretboard):
+    assert fretboard.find_pitch_classes(range(12)) == fretboard.positions
