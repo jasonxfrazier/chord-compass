@@ -261,3 +261,103 @@ def test_caged_root_transposition(
 
     assert position in voicing.positions
     assert position == voicing.bass
+
+@pytest.mark.parametrize(
+    "key, expected",
+    [
+        ("c_major", (0, 12)),
+        ("a_major", (3, 15)),
+        ("g_major", (5, 17)),
+        ("e_major", (8, 20)),
+        ("d_major", (10,)),
+    ],
+)
+def test_caged_find_c_major_anchors(
+    registry, fretboard, key, expected
+):
+    shape = registry.get(key)
+
+    assert shape.find_anchor_frets(
+        fretboard, Note("C", 0, 4)
+    ) == expected
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["c_major", "a_major", "g_major", "e_major", "d_major"],
+)
+@pytest.mark.parametrize(
+    "root",
+    [
+        "C4",
+        "C#4",
+        "D4",
+        "D#4",
+        "E4",
+        "F4",
+        "F#4",
+        "G4",
+        "G#4",
+        "A4",
+        "A#4",
+        "B4",
+    ],
+)
+def test_caged_automatic_placement(
+    registry, fretboard, major_formula, key, root
+):
+    note = Note.from_string(root)
+    chord = Chord(note, major_formula)
+    shape = registry.get(key)
+
+    anchors = shape.find_anchor_frets(fretboard, note)
+
+    assert anchors
+
+    for anchor in anchors:
+        voicing = shape.to_voicing(fretboard, anchor)
+        analysis = ChordVoicing(chord, voicing)
+
+        assert analysis.is_exact
+        assert analysis.has_root
+        assert analysis.inversion == 0
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["c_major", "a_major", "g_major", "e_major", "d_major"],
+)
+def test_caged_anchor_search_exhaustive(
+    registry, fretboard, major_formula, key
+):
+    shape = registry.get(key)
+
+    for root in (
+        "C4",
+        "C#4",
+        "D4",
+        "D#4",
+        "E4",
+        "F4",
+        "F#4",
+        "G4",
+        "G#4",
+        "A4",
+        "A#4",
+        "B4",
+    ):
+        note = Note.from_string(root)
+        chord = Chord(note, major_formula)
+
+        expected = tuple(
+            anchor
+            for anchor in shape.valid_anchor_frets(fretboard)
+            if ChordVoicing(
+                chord,
+                shape.to_voicing(fretboard, anchor),
+            ).is_exact
+        )
+
+        assert shape.find_anchor_frets(
+            fretboard, note
+        ) == expected

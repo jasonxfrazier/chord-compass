@@ -4,6 +4,7 @@ from chord_compass.instrument.fretted.fretboard import Fretboard, FretPosition
 from chord_compass.instrument.fretted.guitar import get_instrument_registry
 from chord_compass.instrument.fretted.voicings import Voicing
 from chord_compass.shapes.shapes import Shape, ShapePosition, ShapeRegistry
+from chord_compass.theory.notes import Note
 
 
 @pytest.fixture
@@ -520,3 +521,150 @@ invalid_shape:
         match="Root position must exist within the shape",
     ):
         ShapeRegistry(path)
+
+@pytest.fixture
+def rooted_shape(e_shape):
+    return Shape(
+        name=e_shape.name,
+        positions=e_shape.positions,
+        root_position=ShapePosition(6, 0),
+    )
+
+
+def test_shape_valid_anchor_frets(e_shape, fretboard):
+    assert e_shape.valid_anchor_frets(fretboard) == tuple(range(21))
+
+
+def test_shape_valid_anchor_frets_negative_offsets(fretboard):
+    shape = Shape(
+        "Negative Offsets",
+        (
+            ShapePosition(6, -2),
+            ShapePosition(5, 0),
+            ShapePosition(4, 2),
+        ),
+    )
+
+    assert shape.valid_anchor_frets(fretboard) == tuple(range(2, 21))
+
+
+def test_shape_valid_anchor_frets_empty(fretboard):
+    shape = Shape("Empty", ())
+
+    assert shape.valid_anchor_frets(fretboard) == ()
+
+
+def test_shape_valid_anchor_frets_oversized(fretboard):
+    shape = Shape(
+        "Oversized",
+        (
+            ShapePosition(6, 0),
+            ShapePosition(5, 23),
+        ),
+    )
+
+    assert shape.valid_anchor_frets(fretboard) == ()
+
+
+def test_shape_valid_anchor_frets_invalid_string(fretboard):
+    shape = Shape("Invalid", (ShapePosition(7, 0),))
+
+    with pytest.raises(ValueError, match="Invalid string number"):
+        shape.valid_anchor_frets(fretboard)
+
+
+@pytest.mark.parametrize(
+    "root, expected",
+    [
+        ("E4", (0, 12)),
+        ("F4", (1, 13)),
+        ("F#4", (2, 14)),
+        ("G4", (3, 15)),
+        ("G#4", (4, 16)),
+        ("A4", (5, 17)),
+        ("A#4", (6, 18)),
+        ("B4", (7, 19)),
+        ("C4", (8, 20)),
+        ("C#4", (9,)),
+        ("D4", (10,)),
+        ("D#4", (11,)),
+    ],
+)
+def test_shape_find_anchor_frets(
+    rooted_shape, fretboard, root, expected
+):
+    assert rooted_shape.find_anchor_frets(
+        fretboard,
+        Note.from_string(root),
+    ) == expected
+
+
+def test_shape_find_anchor_frets_without_root(e_shape, fretboard):
+    with pytest.raises(ValueError, match="Shape has no root position"):
+        e_shape.find_anchor_frets(fretboard, Note("C", 0, 4))
+
+
+def test_shape_find_anchor_frets_enharmonic(rooted_shape, fretboard):
+    sharp = rooted_shape.find_anchor_frets(
+        fretboard, Note("F", 1, 4)
+    )
+    flat = rooted_shape.find_anchor_frets(
+        fretboard, Note("G", -1, 4)
+    )
+
+    assert sharp == flat == (2, 14)
+
+
+@pytest.mark.parametrize("octave", range(-1, 10))
+def test_shape_find_anchor_frets_ignores_octave(
+    rooted_shape, fretboard, octave
+):
+    assert rooted_shape.find_anchor_frets(
+        fretboard,
+        Note("C", 0, octave),
+    ) == (8, 20)
+
+
+def test_shape_find_anchor_frets_negative_root_offset(fretboard):
+    shape = Shape(
+        "Negative Root Offset",
+        (
+            ShapePosition(6, -2),
+            ShapePosition(5, 0),
+            ShapePosition(4, 2),
+        ),
+        root_position=ShapePosition(6, -2),
+    )
+
+    assert shape.find_anchor_frets(
+        fretboard, Note("E", 0, 4)
+    ) == (2, 14)
+
+
+def test_shape_find_anchor_frets_no_matches(fretboard):
+    shape = Shape(
+        "Full Neck",
+        (
+            ShapePosition(6, 0),
+            ShapePosition(5, 22),
+        ),
+        root_position=ShapePosition(6, 0),
+    )
+
+    assert shape.valid_anchor_frets(fretboard) == (0,)
+    assert shape.find_anchor_frets(
+        fretboard, Note("F", 0, 4)
+    ) == ()
+
+
+def test_shape_find_anchor_frets_alternate_tuning(rooted_shape):
+    instrument = get_instrument_registry().get(
+        "six_string_22",
+        tuning="drop_d",
+    )
+
+    fretboard = Fretboard(instrument)
+
+    assert rooted_shape.find_anchor_frets(
+        fretboard, Note("E", 0, 4)
+    ) == (2, 14)

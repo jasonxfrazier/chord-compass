@@ -5,6 +5,7 @@ import yaml
 
 from ..instrument.fretted.fretboard import Fretboard, FretPosition
 from ..instrument.fretted.voicings import Voicing
+from ..theory.notes import Note
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,50 @@ class Shape:
     ) -> Voicing:
         return Voicing(self.place(fretboard, anchor_fret))
 
+    def valid_anchor_frets(
+        self,
+        fretboard: Fretboard,
+    ) -> tuple[int, ...]:
+        if not self.positions:
+            return ()
+
+        minimum = max(
+            -position.fret_offset
+            for position in self.positions
+        )
+
+        maximum = min(
+            fretboard.instrument.string_at(
+                position.string_number
+            ).fret_count - position.fret_offset
+            for position in self.positions
+        )
+
+        return tuple(range(minimum, maximum + 1))
+
+    def find_anchor_frets(
+        self,
+        fretboard: Fretboard,
+        root: Note,
+    ) -> tuple[int, ...]:
+        if self.root_position is None:
+            raise ValueError("Shape has no root position")
+
+        string = fretboard.instrument.string_at(
+            self.root_position.string_number
+        )
+
+        reference_pitch_class = (
+            string.open_note.pitch_class
+            + self.root_position.fret_offset
+        ) % 12
+
+        return tuple(
+            anchor
+            for anchor in self.valid_anchor_frets(fretboard)
+            if (reference_pitch_class + anchor) % 12
+            == root.pitch_class
+        )
 
 class ShapeRegistry:
     def __init__(self, path: Path):
