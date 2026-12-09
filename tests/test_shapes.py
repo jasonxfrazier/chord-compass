@@ -522,6 +522,7 @@ invalid_shape:
     ):
         ShapeRegistry(path)
 
+
 @pytest.fixture
 def rooted_shape(e_shape):
     return Shape(
@@ -590,13 +591,14 @@ def test_shape_valid_anchor_frets_invalid_string(fretboard):
         ("D#4", (11,)),
     ],
 )
-def test_shape_find_anchor_frets(
-    rooted_shape, fretboard, root, expected
-):
-    assert rooted_shape.find_anchor_frets(
-        fretboard,
-        Note.from_string(root),
-    ) == expected
+def test_shape_find_anchor_frets(rooted_shape, fretboard, root, expected):
+    assert (
+        rooted_shape.find_anchor_frets(
+            fretboard,
+            Note.from_string(root),
+        )
+        == expected
+    )
 
 
 def test_shape_find_anchor_frets_without_root(e_shape, fretboard):
@@ -605,20 +607,14 @@ def test_shape_find_anchor_frets_without_root(e_shape, fretboard):
 
 
 def test_shape_find_anchor_frets_enharmonic(rooted_shape, fretboard):
-    sharp = rooted_shape.find_anchor_frets(
-        fretboard, Note("F", 1, 4)
-    )
-    flat = rooted_shape.find_anchor_frets(
-        fretboard, Note("G", -1, 4)
-    )
+    sharp = rooted_shape.find_anchor_frets(fretboard, Note("F", 1, 4))
+    flat = rooted_shape.find_anchor_frets(fretboard, Note("G", -1, 4))
 
     assert sharp == flat == (2, 14)
 
 
 @pytest.mark.parametrize("octave", range(-1, 10))
-def test_shape_find_anchor_frets_ignores_octave(
-    rooted_shape, fretboard, octave
-):
+def test_shape_find_anchor_frets_ignores_octave(rooted_shape, fretboard, octave):
     assert rooted_shape.find_anchor_frets(
         fretboard,
         Note("C", 0, octave),
@@ -636,9 +632,7 @@ def test_shape_find_anchor_frets_negative_root_offset(fretboard):
         root_position=ShapePosition(6, -2),
     )
 
-    assert shape.find_anchor_frets(
-        fretboard, Note("E", 0, 4)
-    ) == (2, 14)
+    assert shape.find_anchor_frets(fretboard, Note("E", 0, 4)) == (2, 14)
 
 
 def test_shape_find_anchor_frets_no_matches(fretboard):
@@ -652,9 +646,7 @@ def test_shape_find_anchor_frets_no_matches(fretboard):
     )
 
     assert shape.valid_anchor_frets(fretboard) == (0,)
-    assert shape.find_anchor_frets(
-        fretboard, Note("F", 0, 4)
-    ) == ()
+    assert shape.find_anchor_frets(fretboard, Note("F", 0, 4)) == ()
 
 
 def test_shape_find_anchor_frets_alternate_tuning(rooted_shape):
@@ -665,6 +657,4 @@ def test_shape_find_anchor_frets_alternate_tuning(rooted_shape):
 
     fretboard = Fretboard(instrument)
 
-    assert rooted_shape.find_anchor_frets(
-        fretboard, Note("E", 0, 4)
-    ) == (2, 14)
+    assert rooted_shape.find_anchor_frets(fretboard, Note("E", 0, 4)) == (2, 14)

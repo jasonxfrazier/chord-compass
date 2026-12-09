@@ -262,6 +262,7 @@ def test_caged_root_transposition(
     assert position in voicing.positions
     assert position == voicing.bass
 
+
 @pytest.mark.parametrize(
     "key, expected",
     [
@@ -272,14 +273,10 @@ def test_caged_root_transposition(
         ("d_major", (10,)),
     ],
 )
-def test_caged_find_c_major_anchors(
-    registry, fretboard, key, expected
-):
+def test_caged_find_c_major_anchors(registry, fretboard, key, expected):
     shape = registry.get(key)
 
-    assert shape.find_anchor_frets(
-        fretboard, Note("C", 0, 4)
-    ) == expected
+    assert shape.find_anchor_frets(fretboard, Note("C", 0, 4)) == expected
 
 
 @pytest.mark.parametrize(
@@ -303,9 +300,7 @@ def test_caged_find_c_major_anchors(
         "B4",
     ],
 )
-def test_caged_automatic_placement(
-    registry, fretboard, major_formula, key, root
-):
+def test_caged_automatic_placement(registry, fretboard, major_formula, key, root):
     note = Note.from_string(root)
     chord = Chord(note, major_formula)
     shape = registry.get(key)
@@ -327,9 +322,7 @@ def test_caged_automatic_placement(
     "key",
     ["c_major", "a_major", "g_major", "e_major", "d_major"],
 )
-def test_caged_anchor_search_exhaustive(
-    registry, fretboard, major_formula, key
-):
+def test_caged_anchor_search_exhaustive(registry, fretboard, major_formula, key):
     shape = registry.get(key)
 
     for root in (
@@ -358,6 +351,4 @@ def test_caged_anchor_search_exhaustive(
             ).is_exact
         )
 
-        assert shape.find_anchor_frets(
-            fretboard, note
-        ) == expected
+        assert shape.find_anchor_frets(fretboard, note) == expected

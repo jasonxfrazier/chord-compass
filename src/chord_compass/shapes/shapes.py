@@ -90,15 +90,11 @@ class Shape:
         if not self.positions:
             return ()
 
-        minimum = max(
-            -position.fret_offset
-            for position in self.positions
-        )
+        minimum = max(-position.fret_offset for position in self.positions)
 
         maximum = min(
-            fretboard.instrument.string_at(
-                position.string_number
-            ).fret_count - position.fret_offset
+            fretboard.instrument.string_at(position.string_number).fret_count
+            - position.fret_offset
             for position in self.positions
         )
 
@@ -112,21 +108,18 @@ class Shape:
         if self.root_position is None:
             raise ValueError("Shape has no root position")
 
-        string = fretboard.instrument.string_at(
-            self.root_position.string_number
-        )
+        string = fretboard.instrument.string_at(self.root_position.string_number)
 
         reference_pitch_class = (
-            string.open_note.pitch_class
-            + self.root_position.fret_offset
+            string.open_note.pitch_class + self.root_position.fret_offset
         ) % 12
 
         return tuple(
             anchor
             for anchor in self.valid_anchor_frets(fretboard)
-            if (reference_pitch_class + anchor) % 12
-            == root.pitch_class
+            if (reference_pitch_class + anchor) % 12 == root.pitch_class
         )
+
 
 class ShapeRegistry:
     def __init__(self, path: Path):
