@@ -92,7 +92,10 @@ class Scale:
 
     @property
     def pitch_classes(self) -> tuple[int, ...]:
-        return tuple(note.pitch_class for note in self.notes)
+        return tuple(
+            (self.root.pitch_class + semitone) % 12
+            for semitone in self.formula.semitones
+        )
 
     @property
     def degree_count(self) -> int:
