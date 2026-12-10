@@ -154,16 +154,6 @@ def test_scale_octave_independence(registry):
     )
 
 
-def test_scale_unsupported_accidental(registry):
-    scale = Scale(
-        Note("G", 1, 4),
-        registry.get("major"),
-    )
-
-    with pytest.raises(ValueError, match="Unsupported accidental"):
-        _ = scale.notes
-
-
 def test_scale_all_formulas(registry):
     root = Note("C", 0, 4)
 
@@ -247,3 +237,69 @@ def test_scale_formula_default_aliases():
     )
 
     assert formula.aliases == ()
+
+
+@pytest.mark.parametrize(
+    "root, expected",
+    [
+        ("C4", (0, 2, 4, 5, 7, 9, 11)),
+        ("G#4", (8, 10, 0, 1, 3, 5, 7)),
+        ("D#4", (3, 5, 7, 8, 10, 0, 2)),
+        ("Cb4", (11, 1, 3, 4, 6, 8, 10)),
+        ("Fb4", (4, 6, 8, 9, 11, 1, 3)),
+    ],
+)
+def test_scale_pitch_classes_independent_of_spelling(root, expected):
+    scale = Scale(
+        Note.from_string(root),
+        ScaleRegistry().get("major"),
+    )
+
+    assert scale.pitch_classes == expected
+
+
+def test_scale_unsupported_accidental():
+    scale = Scale(
+        Note("G", 1, 4),
+        ScaleRegistry().get("major"),
+    )
+
+    with pytest.raises(ValueError, match="Unsupported accidental"):
+        _ = scale.notes
+
+    assert scale.pitch_classes == (8, 10, 0, 1, 3, 5, 7)
+
+
+def test_scale_enharmonic_pitch_classes():
+    formula = ScaleRegistry().get("major")
+
+    sharp = Scale(Note("G", 1, 4), formula)
+    flat = Scale(Note("A", -1, 4), formula)
+
+    assert sharp.pitch_classes == flat.pitch_classes
+
+
+@pytest.mark.parametrize("octave", range(-1, 10))
+def test_scale_pitch_classes_ignore_octave(octave):
+    scale = Scale(
+        Note("C", 0, octave),
+        ScaleRegistry().get("major"),
+    )
+
+    assert scale.pitch_classes == (0, 2, 4, 5, 7, 9, 11)
+
+
+@pytest.mark.parametrize("letter", "ABCDEFG")
+@pytest.mark.parametrize("accidental", [-1, 0, 1])
+def test_all_scale_formulas_all_root_spellings(letter, accidental):
+    registry = ScaleRegistry()
+    root = Note(letter, accidental, 4)
+
+    for formula in registry.formulas:
+        scale = Scale(root, formula)
+        pitch_classes = scale.pitch_classes
+
+        assert len(pitch_classes) == formula.degree_count
+        assert pitch_classes[0] == root.pitch_class
+        assert all(0 <= pc <= 11 for pc in pitch_classes)
+        assert len(set(pitch_classes)) == len(pitch_classes)
