@@ -2,9 +2,12 @@ import pytest
 
 from chord_compass.instrument.fretted.fretboard import Fretboard, FretPosition
 from chord_compass.instrument.fretted.guitar import get_instrument_registry
+from chord_compass.instrument.fretted.regions import FretboardRegion
 from chord_compass.instrument.fretted.voicings import Voicing
 from chord_compass.shapes.shapes import Shape, ShapePosition, ShapeRegistry
+from chord_compass.theory.chords import Chord, ChordRegistry
 from chord_compass.theory.notes import Note
+from chord_compass.theory.scales import Scale, ScaleRegistry
 
 
 @pytest.fixture
@@ -658,3 +661,184 @@ def test_shape_find_anchor_frets_alternate_tuning(rooted_shape):
     fretboard = Fretboard(instrument)
 
     assert rooted_shape.find_anchor_frets(fretboard, Note("E", 0, 4)) == (2, 14)
+
+
+# Shape region tests
+
+
+def test_shape_to_region(e_shape, fretboard):
+    region = e_shape.to_region(fretboard, 8)
+
+    assert isinstance(region, FretboardRegion)
+    assert region.fretboard is fretboard
+    assert region.start_fret == 7
+    assert region.end_fret == 11
+    assert region.position_count == 30
+
+
+def test_shape_to_region_without_padding(e_shape, fretboard):
+    region = e_shape.to_region(
+        fretboard,
+        anchor_fret=8,
+        padding_before=0,
+        padding_after=0,
+    )
+
+    assert region.start_fret == 8
+    assert region.end_fret == 10
+    assert region.position_count == 18
+
+
+def test_shape_to_region_custom_padding(e_shape, fretboard):
+    region = e_shape.to_region(
+        fretboard,
+        anchor_fret=8,
+        padding_before=2,
+        padding_after=3,
+    )
+
+    assert region.start_fret == 6
+    assert region.end_fret == 13
+    assert region.position_count == 48
+
+
+def test_shape_to_region_nut_boundary(e_shape, fretboard):
+    region = e_shape.to_region(fretboard, 0)
+
+    assert region.start_fret == 0
+    assert region.end_fret == 3
+
+
+def test_shape_to_region_upper_boundary(e_shape, fretboard):
+    region = e_shape.to_region(fretboard, 20)
+
+    assert region.start_fret == 19
+    assert region.end_fret == 22
+
+
+def test_shape_to_region_excessive_padding(e_shape, fretboard):
+    region = e_shape.to_region(
+        fretboard,
+        anchor_fret=8,
+        padding_before=100,
+        padding_after=100,
+    )
+
+    assert region.start_fret == 0
+    assert region.end_fret == 22
+    assert region.positions == fretboard.positions
+
+
+@pytest.mark.parametrize(
+    "padding_before, padding_after",
+    [
+        (-1, 0),
+        (0, -1),
+        (-1, -1),
+    ],
+)
+def test_shape_to_region_invalid_padding(
+    e_shape, fretboard, padding_before, padding_after
+):
+    with pytest.raises(
+        ValueError,
+        match="Region padding cannot be negative",
+    ):
+        e_shape.to_region(
+            fretboard,
+            anchor_fret=8,
+            padding_before=padding_before,
+            padding_after=padding_after,
+        )
+
+
+def test_shape_to_region_empty(fretboard):
+    shape = Shape("Empty", ())
+
+    with pytest.raises(
+        ValueError,
+        match="Cannot create a region from an empty shape",
+    ):
+        shape.to_region(fretboard, 0)
+
+
+@pytest.mark.parametrize("anchor_fret", [-1, 21, 22, 23])
+def test_shape_to_region_invalid_anchor(e_shape, fretboard, anchor_fret):
+    with pytest.raises(ValueError, match="Invalid fret"):
+        e_shape.to_region(fretboard, anchor_fret)
+
+
+def test_shape_to_region_invalid_string(fretboard):
+    shape = Shape(
+        "Invalid String",
+        (ShapePosition(7, 0),),
+    )
+
+    with pytest.raises(ValueError, match="Invalid string number"):
+        shape.to_region(fretboard, 0)
+
+
+def test_shape_to_region_negative_offsets(fretboard):
+    shape = Shape(
+        "Negative Offsets",
+        (
+            ShapePosition(6, -2),
+            ShapePosition(5, 0),
+            ShapePosition(4, 2),
+        ),
+    )
+
+    region = shape.to_region(fretboard, 5)
+
+    assert region.start_fret == 2
+    assert region.end_fret == 8
+
+
+@pytest.mark.parametrize("anchor_fret", range(21))
+def test_shape_to_region_contains_shape(e_shape, fretboard, anchor_fret):
+    region = e_shape.to_region(fretboard, anchor_fret)
+    positions = e_shape.place(fretboard, anchor_fret)
+
+    assert set(positions) <= set(region.positions)
+
+
+def test_shape_to_region_scale(e_shape, fretboard):
+    scale = Scale(
+        Note("C", 0, 4),
+        ScaleRegistry().get("major"),
+    )
+
+    region = e_shape.to_region(fretboard, 8)
+    positions = region.find_scale(scale)
+
+    assert {position.pitch_class for position in positions} == {0, 2, 4, 5, 7, 9, 11}
+
+    assert set(e_shape.place(fretboard, 8)) <= set(positions)
+
+
+def test_shape_to_region_arpeggio(e_shape, fretboard):
+    chord = Chord(
+        Note("C", 0, 4),
+        ChordRegistry().get("major"),
+    )
+
+    region = e_shape.to_region(fretboard, 8)
+    positions = region.find_chord(chord)
+
+    assert {position.pitch_class for position in positions} == {0, 4, 7}
+
+    assert set(e_shape.place(fretboard, 8)) < set(positions)
+
+
+def test_shape_to_region_alternate_tuning(e_shape):
+    instrument = get_instrument_registry().get(
+        "six_string_22",
+        tuning="drop_d",
+    )
+
+    fretboard = Fretboard(instrument)
+    region = e_shape.to_region(fretboard, 0)
+
+    assert region.start_fret == 0
+    assert region.end_fret == 3
+    assert region.positions[0] == FretPosition(6, 0, 38)

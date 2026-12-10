@@ -4,6 +4,7 @@ from pathlib import Path
 import yaml
 
 from ..instrument.fretted.fretboard import Fretboard, FretPosition
+from ..instrument.fretted.regions import FretboardRegion
 from ..instrument.fretted.voicings import Voicing
 from ..theory.notes import Note
 
@@ -62,6 +63,37 @@ class Shape:
         offsets = tuple(position.fret_offset for position in self.positions)
 
         return max(offsets) - min(offsets)
+
+    def to_region(
+        self,
+        fretboard: Fretboard,
+        anchor_fret: int,
+        padding_before: int = 1,
+        padding_after: int = 1,
+    ) -> FretboardRegion:
+        if not self.positions:
+            raise ValueError("Cannot create a region from an empty shape")
+
+        if padding_before < 0 or padding_after < 0:
+            raise ValueError("Region padding cannot be negative")
+
+        positions = self.place(fretboard, anchor_fret)
+
+        start_fret = max(
+            0,
+            min(position.fret for position in positions) - padding_before,
+        )
+
+        end_fret = min(
+            fretboard.instrument.fret_count,
+            max(position.fret for position in positions) + padding_after,
+        )
+
+        return FretboardRegion(
+            fretboard=fretboard,
+            start_fret=start_fret,
+            end_fret=end_fret,
+        )
 
     def place(
         self,
