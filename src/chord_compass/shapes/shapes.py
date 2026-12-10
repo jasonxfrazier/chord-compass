@@ -108,6 +108,26 @@ class Shape:
             for position in self.positions
         )
 
+    def find_regions(
+        self,
+        fretboard: Fretboard,
+        root: Note,
+        padding_before: int = 1,
+        padding_after: int = 1,
+    ) -> tuple[FretboardRegion, ...]:
+        if padding_before < 0 or padding_after < 0:
+            raise ValueError("Region padding cannot be negative")
+
+        return tuple(
+            self.to_region(
+                fretboard,
+                anchor_fret=anchor,
+                padding_before=padding_before,
+                padding_after=padding_after,
+            )
+            for anchor in self.find_anchor_frets(fretboard, root)
+        )
+
     def to_voicing(
         self,
         fretboard: Fretboard,

@@ -9,6 +9,8 @@ from chord_compass.theory.chords import Chord, ChordRegistry
 from chord_compass.theory.notes import Note
 from chord_compass.theory.scales import Scale, ScaleRegistry
 
+# Fixtures
+
 
 @pytest.fixture
 def fretboard():
@@ -28,6 +30,15 @@ def e_shape():
             ShapePosition(2, 0),
             ShapePosition(1, 0),
         ),
+    )
+
+
+@pytest.fixture
+def rooted_shape(e_shape):
+    return Shape(
+        name=e_shape.name,
+        positions=e_shape.positions,
+        root_position=ShapePosition(6, 0),
     )
 
 
@@ -526,13 +537,7 @@ invalid_shape:
         ShapeRegistry(path)
 
 
-@pytest.fixture
-def rooted_shape(e_shape):
-    return Shape(
-        name=e_shape.name,
-        positions=e_shape.positions,
-        root_position=ShapePosition(6, 0),
-    )
+# Valid anchor fret tests
 
 
 def test_shape_valid_anchor_frets(e_shape, fretboard):
@@ -575,6 +580,9 @@ def test_shape_valid_anchor_frets_invalid_string(fretboard):
 
     with pytest.raises(ValueError, match="Invalid string number"):
         shape.valid_anchor_frets(fretboard)
+
+
+# Root-based placement tests
 
 
 @pytest.mark.parametrize(
@@ -842,3 +850,144 @@ def test_shape_to_region_alternate_tuning(e_shape):
     assert region.start_fret == 0
     assert region.end_fret == 3
     assert region.positions[0] == FretPosition(6, 0, 38)
+
+
+# Automatic region placement tests
+
+
+def test_shape_find_regions(rooted_shape, fretboard):
+    regions = rooted_shape.find_regions(fretboard, Note("C", 0, 4))
+
+    assert len(regions) == 2
+    assert all(isinstance(region, FretboardRegion) for region in regions)
+
+    assert tuple((region.start_fret, region.end_fret) for region in regions) == (
+        (7, 11),
+        (19, 22),
+    )
+
+
+def test_shape_find_regions_without_padding(rooted_shape, fretboard):
+    regions = rooted_shape.find_regions(
+        fretboard,
+        Note("C", 0, 4),
+        padding_before=0,
+        padding_after=0,
+    )
+
+    assert tuple((region.start_fret, region.end_fret) for region in regions) == (
+        (8, 10),
+        (20, 22),
+    )
+
+
+def test_shape_find_regions_custom_padding(rooted_shape, fretboard):
+    regions = rooted_shape.find_regions(
+        fretboard,
+        Note("C", 0, 4),
+        padding_before=2,
+        padding_after=3,
+    )
+
+    assert tuple((region.start_fret, region.end_fret) for region in regions) == (
+        (6, 13),
+        (18, 22),
+    )
+
+
+def test_shape_find_regions_without_root(e_shape, fretboard):
+    with pytest.raises(ValueError, match="Shape has no root position"):
+        e_shape.find_regions(fretboard, Note("C", 0, 4))
+
+
+def test_shape_find_regions_no_matches(fretboard):
+    shape = Shape(
+        "Full Neck",
+        (
+            ShapePosition(6, 0),
+            ShapePosition(5, 22),
+        ),
+        root_position=ShapePosition(6, 0),
+    )
+
+    assert shape.find_regions(fretboard, Note("F", 0, 4)) == ()
+
+
+@pytest.mark.parametrize(
+    "padding_before, padding_after",
+    [
+        (-1, 0),
+        (0, -1),
+        (-1, -1),
+    ],
+)
+def test_shape_find_regions_invalid_padding(
+    rooted_shape, fretboard, padding_before, padding_after
+):
+    with pytest.raises(
+        ValueError,
+        match="Region padding cannot be negative",
+    ):
+        rooted_shape.find_regions(
+            fretboard,
+            Note("C", 0, 4),
+            padding_before=padding_before,
+            padding_after=padding_after,
+        )
+
+
+def test_shape_find_regions_enharmonic(rooted_shape, fretboard):
+    sharp = rooted_shape.find_regions(fretboard, Note("F", 1, 4))
+    flat = rooted_shape.find_regions(fretboard, Note("G", -1, 4))
+
+    assert tuple(region.positions for region in sharp) == tuple(
+        region.positions for region in flat
+    )
+
+
+def test_shape_find_regions_alternate_tuning(rooted_shape):
+    instrument = get_instrument_registry().get(
+        "six_string_22",
+        tuning="drop_d",
+    )
+
+    fretboard = Fretboard(instrument)
+
+    regions = rooted_shape.find_regions(fretboard, Note("E", 0, 4))
+
+    assert tuple((region.start_fret, region.end_fret) for region in regions) == (
+        (1, 5),
+        (13, 17),
+    )
+
+
+@pytest.mark.parametrize(
+    "root",
+    [
+        "C4",
+        "C#4",
+        "D4",
+        "D#4",
+        "E4",
+        "F4",
+        "F#4",
+        "G4",
+        "G#4",
+        "A4",
+        "A#4",
+        "B4",
+    ],
+)
+def test_shape_find_regions_matches_anchors(rooted_shape, fretboard, root):
+    note = Note.from_string(root)
+
+    anchors = rooted_shape.find_anchor_frets(fretboard, note)
+    regions = rooted_shape.find_regions(fretboard, note)
+
+    assert len(regions) == len(anchors)
+
+    for anchor, region in zip(anchors, regions, strict=True):
+        expected = rooted_shape.to_region(fretboard, anchor)
+
+        assert region.positions == expected.positions
+        assert set(rooted_shape.place(fretboard, anchor)) <= set(region.positions)
